@@ -1,4 +1,4 @@
-<img src="logo.png" alt="OrderPeek" width="112">
+<img src="logo.png" alt="OrderPeek" width="360">
 
 # OrderPeek
 
