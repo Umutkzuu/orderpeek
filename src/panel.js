@@ -31,7 +31,6 @@ function advice(r, tr) {
     );
   return "";
 }
-// Canonical growth functions for the chart, independent of CPU and input data.
 function growth(label, n) {
   if (label === "O(2^n)") return 2 ** n;
   if (label === "O(1)") return 1;

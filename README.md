@@ -3,7 +3,7 @@
 **See the cost of a function while you write it.** OrderPeek estimates Big O time and extra space for Python, C++, Java, JavaScript and TypeScript (including JSX and TSX) in VS Code. It runs locally, with no API key, telemetry or execution of your code.
 
 ```ts
-function pairs(values: number[]) {    // ≈ Time O(n^2)  ·  Space O(n^2)
+function pairs(values: number[]) {
   const result: number[][] = [];
   for (const a of values) {
     for (const b of values) {

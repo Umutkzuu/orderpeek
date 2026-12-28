@@ -22,7 +22,6 @@ function activeFunction(file, offset) {
   let result;
   function find(node) {
     if (node.end < offset || node.getStart(file) > offset) return;
-    // Keep the enclosing estimate visible inside inline array callbacks.
     if (isFunction(node) && !(result && ts.isCallExpression(node.parent)))
       result = node;
     ts.forEachChild(node, find);
@@ -31,8 +30,6 @@ function activeFunction(file, offset) {
   return result;
 }
 
-// Recognize a small set of induction variables. An unfamiliar update is
-// more useful as an explanation than as a guessed linear bound.
 function loopCost(node, file) {
   const { initializer: init, condition: test, incrementor: step } = node;
   if (!init || !test || !step || !ts.isBinaryExpression(test)) return;

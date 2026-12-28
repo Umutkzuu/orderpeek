@@ -1,6 +1,4 @@
 "use strict";
-// Small recurrence templates. Require a guard, one scalar parameter and
-// constant work outside recursive calls. Do not infer termination.
 function resolve(result, calls, parameter, guard, tr) {
   if (!calls.length) return result;
   const t = (en, tu) => (tr ? tu : en);
