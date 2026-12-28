@@ -4,7 +4,7 @@
   "icon": "logo.png",
   "description": "Live Big O estimates for Python, C++, Java, JavaScript and TypeScript.",
   "publisher": "umutkzuu",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "license": "MIT",
   "engines": {
     "vscode": "^1.90.0"
@@ -75,5 +75,13 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/Umutkzuu/orderpeek.git"
+  },
+  "galleryBanner": {
+    "color": "#000000",
+    "theme": "dark"
+  },
+  "homepage": "https://github.com/Umutkzuu/orderpeek",
+  "bugs": {
+    "url": "https://github.com/Umutkzuu/orderpeek/issues"
   }
 }
