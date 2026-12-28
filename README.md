@@ -1,3 +1,5 @@
+<img src="logo.png" alt="OrderPeek" width="112">
+
 # OrderPeek
 
 **See the cost of a function while you write it.** OrderPeek estimates Big O time and extra space for Python, C++, Java, JavaScript and TypeScript (including JSX and TSX) in VS Code. It runs locally, with no API key, telemetry or execution of your code.
