@@ -18,7 +18,7 @@ function pairs(values: number[]) {    // ≈ Time O(n^2)  ·  Space O(n^2)
 
 ## Get started
 
-1. In VS Code 1.90 or newer, open the Command Palette and choose **Extensions: Install from VSIX…**. Select the OrderPeek package. You can download and unzip `orderpeek-vsix` from a successful **Test and package** run in GitHub Actions. To build it yourself, see Development below.
+1. Download the **.vsix** file from [GitHub Releases](https://github.com/Umutkzuu/orderpeek/releases/latest). In VS Code 1.90 or newer, open the Command Palette and choose **Extensions: Install from VSIX…**. Select the OrderPeek package. You can download and unzip `orderpeek-vsix` from a successful **Test and package** run in GitHub Actions. To build it yourself, see Development below.
 2. Put the cursor inside a function. The estimate appears by the header and in the status bar. Hover over the status item for a breakdown.
 3. Click the status item or run **OrderPeek: Show Complexity** to keep a side panel open. It follows your cursor. Disable `orderpeek.inline` for a quieter editor.
 

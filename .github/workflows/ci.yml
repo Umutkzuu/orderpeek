@@ -18,3 +18,34 @@ jobs:
         with:
           name: orderpeek-vsix
           path: '*.vsix'
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: extension
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: orderpeek-vsix
+      - name: Publish the tested VSIX
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -eu
+          package="orderpeek-${TAG#v}.vsix"
+          test -f "$package"
+          gh release create "$TAG" "$package" --verify-tag \
+            --title "OrderPeek $TAG — See Big O as you type" \
+            --notes-file - <<'NOTES'
+          Download the **.vsix** file below. In VS Code 1.90 or later, run **Extensions: Install from VSIX…** and select the file.
+
+          - Inspect Python, C++, Java, JavaScript and TypeScript functions locally.
+          - Click the status bar for line explanations, growth charts and optimization hints.
+          - Run **OrderPeek: Toggle LeetCode Practice Mode** to predict both costs before revealing the estimate.
+          - Compare revisions with the included CLI and pull request workflow.
+
+          Estimates are heuristic. Space includes output. A question mark indicates an unresolved cost.
+          NOTES
