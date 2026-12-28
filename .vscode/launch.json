@@ -1,0 +1,9 @@
+{
+  "version": "0.2.0",
+  "configurations": [{
+    "type": "extensionHost",
+    "request": "launch",
+    "name": "Run OrderPeek",
+    "args": ["--extensionDevelopmentPath=${workspaceFolder}", "${workspaceFolder}/examples/demo.ts"]
+  }]
+}

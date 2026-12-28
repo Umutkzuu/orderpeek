@@ -1,0 +1,88 @@
+# OrderPeek
+
+**See the cost of a function while you write it.** OrderPeek estimates Big O time and extra space for Python, C++, Java, JavaScript and TypeScript (including JSX and TSX) in VS Code. It runs locally, with no API key, telemetry or execution of your code.
+
+```ts
+function pairs(values: number[]) {    // ≈ Time O(n^2)  ·  Space O(n^2)
+  const result: number[][] = [];
+  for (const a of values) {
+    for (const b of values) {
+      result.push([a, b]);
+    }
+  }
+  return result;
+}
+```
+
+**Why quadratic space?** Each of the n × n iterations appends a pair. Replace the append with a counter increment and space drops to O(1). Time stays quadratic. Try both in the editor and click the status bar to see which lines contribute.
+
+## Get started
+
+1. In VS Code 1.90 or newer, open the Command Palette and choose **Extensions: Install from VSIX…**. Select the OrderPeek package. You can download and unzip `orderpeek-vsix` from a successful **Test and package** run in GitHub Actions. To build it yourself, see Development below.
+2. Put the cursor inside a function. The estimate appears by the header and in the status bar. Hover over the status item for a breakdown.
+3. Click the status item or run **OrderPeek: Show Complexity** to keep a side panel open. It follows your cursor. Disable `orderpeek.inline` for a quieter editor.
+
+Move the **n** slider in the panel to compare growth on a shared linear scale. The numbers are values of representative functions, not measured seconds or bytes. For repeated membership scans, look below the line breakdown for a hash set suggestion and its memory tradeoff.
+
+The interface follows VS Code's display language for English and Turkish.
+
+## Practice before revealing the answer
+
+Run **OrderPeek: Toggle LeetCode Practice Mode**. Pick a time and space estimate, then check your answer to reveal the chart and explanation. Try the same exercise on `examples/demo.py`, `examples/demo.cpp` and `examples/Demo.java`. Switch functions for another round. Toggle again or close the panel to exit. This works on local solutions without a LeetCode login or integration.
+
+## What the estimate means
+
+| Pattern | Time | Extra space, including output |
+| --- | --- | --- |
+| Two consecutive scans | O(n) | O(1) |
+| Doubling an index up to n | O(log n) | O(1) |
+| `a.map(x => x * 2)` | O(n) | O(n) |
+| `a.some(x => b.includes(x))` | O(n²) | O(1) |
+| `a.sort((x, y) => x - y)` | O(n log n) assumed | ? |
+| Python `[x for x in a if x in b]`, both lists | O(n²) | O(n) |
+| Guarded factorial with one call on n − 1 | O(n) | O(n) stack |
+| One guarded call on floor(n / 2) | O(log n) | O(log n) stack |
+| Naive recursive Fibonacci | O(2ⁿ) upper bound | O(n) stack |
+| Unresolved call or recursion | ? | ? |
+
+OrderPeek uses the TypeScript compiler API for JS and TS and local Tree-sitter WebAssembly grammars for Python, C++ and Java. It takes the largest sequential cost and multiplies nested iteration counts. It models full scans, constant-time primitive operations, amortized array appends and average-case hash access. All variable input sizes share one scale **n**. For two independent lists of lengths m and n, the nested scan above is more precisely O(mn).
+
+Space counts output and potential collection growth. Temporary allocations inside loops may be overcounted. This estimate doesn't predict peak heap use. A **?** marks an unresolved cost, such as a while loop, an unknown callback or a syntax error.
+
+This is a syntax-based teaching aid. It cannot prove termination or bounds. Method names assume standard collections. Overloads, getters, string growth, aliasing, loop-body changes to counters, framework behavior and unmodeled syntax can produce incorrect estimates, including O(1). Files over 300,000 characters are skipped.
+
+Recursion templates assume one scalar parameter, a simple base case, constant work per call and no tail-call optimization. They do not prove the guard is effective. While loops, mutual recursion, indirect calls and unfamiliar control flow can remain unresolved. Python membership assumes a linear scan. C++ copies, user-defined operators, Java streams and object construction are not fully modeled.
+
+## Compare a pull request
+
+The **Complexity changes** GitHub Actions workflow compares the base commit to the proposed merge. Open its job summary for before/after estimates. Run it locally with `npm run compare -- HEAD~1 HEAD`. To use it in another repository, copy the workflow, `src/` and `scripts/compare.js` and include the three runtime dependencies from `package.json` in a locked npm project. Installing the editor extension alone does not change your repository.
+
+| File | Function | Time | Space |
+| --- | --- | --- | --- |
+| demo.py | overlap | O(n^2) → O(n) | O(1) → O(n) |
+
+This example illustrates the report format. Functions match by path, name and occurrence. Renames appear as removals and additions. The comparison covers up to 100 supported changed files, 300,000 bytes and 200 functions per file, and shows up to 200 changed rows. It reads Git blobs without executing the functions.
+
+## Development
+
+Use Node.js 22 or 24 with npm. Open this directory in VS Code and press F5 after installing dependencies to try the included demo.
+
+```sh
+npm ci
+npm test
+npm run package
+```
+
+Contributions are welcome. A small function, its expected costs and the assumptions behind them make a great first issue. For a new analysis rule, add a positive test and a counterexample in `test/analyze.test.js`. Run `npm run format` before opening a pull request.
+
+## Türkçe hızlı başlangıç
+
+Komut paletinden **Extensions: Install from VSIX…** ile paketi seç. İmleci bir fonksiyona getir. Durum çubuğundaki tahmine tıklayarak satır açıklamalarını aç. Küçük özeti gizlemek için `orderpeek.inline` ayarını kapat.
+
+Analiz yereldir. Kodunu çalıştırmaz veya sunucuya göndermez. Bellek tahminine çıktı dahildir. Tüm değişken girdi boyutları için aynı n kullanılır. Sonuçlar tahminidir. **?** işareti, ilgili maliyetin belirlenemediğini gösterir.
+
+Python, C++, Java, JavaScript ve TypeScript desteklenir. Panelde **n** kaydırıcısıyla teorik büyümeyi incele. **OrderPeek: Toggle LeetCode Practice Mode** ile sonucu görmeden önce tahmin yap. Özyinelemede yalnızca basit taban koşullu kalıplar tanınır. PR karşılaştırması GitHub Actions iş özetinde yer alır.
+
+## License
+
+MIT. The TypeScript parser, Tree-sitter runtime and grammar bundle ship with separate licenses. See THIRD_PARTY.txt for grammar notices.

@@ -1,0 +1,78 @@
+{
+  "name": "orderpeek",
+  "displayName": "OrderPeek — Time & Space Complexity",
+  "description": "Live Big O estimates for Python, C++, Java, JavaScript and TypeScript.",
+  "publisher": "umutkzuu",
+  "version": "0.2.0",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other",
+    "Education"
+  ],
+  "keywords": [
+    "big o",
+    "complexity",
+    "algorithms",
+    "performance",
+    "interview"
+  ],
+  "activationEvents": [
+    "onLanguage:javascript",
+    "onLanguage:typescript",
+    "onLanguage:javascriptreact",
+    "onLanguage:typescriptreact",
+    "onLanguage:python",
+    "onLanguage:cpp",
+    "onLanguage:java"
+  ],
+  "main": "./src/extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "orderpeek.show",
+        "title": "OrderPeek: Show Complexity"
+      },
+      {
+        "command": "orderpeek.practice",
+        "title": "OrderPeek: Toggle LeetCode Practice Mode"
+      }
+    ],
+    "configuration": {
+      "title": "OrderPeek",
+      "properties": {
+        "orderpeek.inline": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show a complexity summary beside the active function header."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "package": "vsce package",
+    "format": "prettier --write src/*.js test/*.js examples/*.ts scripts/*.js",
+    "compare": "node scripts/compare.js"
+  },
+  "dependencies": {
+    "tree-sitter-wasms": "0.1.13",
+    "typescript": "5.9.3",
+    "web-tree-sitter": "0.25.10"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "3.6.2",
+    "prettier": "3.6.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Umutkzuu/orderpeek.git"
+  }
+}
