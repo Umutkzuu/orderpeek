@@ -71,7 +71,7 @@ function analyze(root, i, language, tr = false) {
           params[0]
         ).text
       : "";
-  const env = collections(params, language);
+  const env = collections(params, language, fn);
   let time = one,
     space = one,
     unknownTime = false,
@@ -100,6 +100,25 @@ function analyze(root, i, language, tr = false) {
     ) {
       allocate(rate);
       note(n, t("Dictionary growth", "Sözlük büyümesi") + " · " + bigO(rate));
+    }
+    if (language === "cpp" && n.type === "subscript_expression") {
+      const type = env.get(field(n, "argument"));
+      if (type === "hash" || type === "tree") {
+        const work = type === "tree" ? multiply(rate, log) : rate;
+        cost(work);
+        allocate(rate);
+        note(
+          n,
+          (type === "tree"
+            ? t("Ordered map access", "Sıralı sözlük erişimi")
+            : t(
+                "Hash map access · average",
+                "Hash tablosu erişimi · ortalama",
+              )) +
+            " · " +
+            bigO(work),
+        );
+      }
     }
     const walk = (node, r = rate) => visit(node, r);
     if (n.type === "if_statement") {
@@ -207,6 +226,13 @@ function analyze(root, i, language, tr = false) {
             " · " +
             bigO(work),
         );
+      } else if (
+        language === "cpp" &&
+        label === "swap" &&
+        args.length === 2 &&
+        args.every((x) => x.type === "subscript_expression")
+      ) {
+        note(n, t("Element swap", "Eleman takası") + " · " + bigO(rate));
       } else if (label === "print" && language === "python" && !receiver) {
         note(
           n,
@@ -314,7 +340,16 @@ function analyze(root, i, language, tr = false) {
       n.children.some((c) => ["in", "not in"].includes(c.type))
     ) {
       const container = env.get(children.at(-1));
-      if (container === "ambiguous")
+      if (container === "literal") {
+        note(
+          n,
+          t("Fixed string membership", "Sabit metinde arama") +
+            " · " +
+            bigO(rate),
+        );
+      } else if (container === "untyped") {
+        unknown(n, t("Unknown field type", "Alan türü belirsiz"));
+      } else if (container === "ambiguous")
         unknown(
           n,
           t("Collection type depends on branch", "Koleksiyon türü dala bağlı"),

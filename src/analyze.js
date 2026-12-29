@@ -78,6 +78,54 @@ function loopCost(node, file) {
     return fixed ? one : log;
 }
 
+function swapWrites(block) {
+  const writes = new Set();
+  if (!ts.isBlock(block)) return writes;
+  const statements = block.statements;
+  const assignment = (s) =>
+    ts.isExpressionStatement(s) &&
+    ts.isBinaryExpression(s.expression) &&
+    s.expression.operatorToken.kind === K.EqualsToken
+      ? s.expression
+      : null;
+  const slot = (n) =>
+    ts.isElementAccessExpression(n) &&
+    ts.isIdentifier(n.expression) &&
+    ts.isIdentifier(n.argumentExpression);
+  for (let i = 2; i < statements.length; i++) {
+    const decl = statements[i - 2];
+    if (
+      !ts.isVariableStatement(decl) ||
+      decl.declarationList.declarations.length !== 1
+    )
+      continue;
+    const temp = decl.declarationList.declarations[0];
+    const first = assignment(statements[i - 1]),
+      second = assignment(statements[i]);
+    if (
+      !first ||
+      !second ||
+      !temp.initializer ||
+      !ts.isIdentifier(temp.name) ||
+      !slot(temp.initializer) ||
+      !slot(first.left) ||
+      !slot(first.right) ||
+      !slot(second.left)
+    )
+      continue;
+    if (
+      temp.initializer.getText() === first.left.getText() &&
+      first.right.getText() === second.left.getText() &&
+      first.left.expression.getText() === first.right.expression.getText() &&
+      second.right.getText() === temp.name.text
+    ) {
+      writes.add(first);
+      writes.add(second);
+    }
+  }
+  return writes;
+}
+
 function analyze(file, offset, tr = false) {
   const fn = activeFunction(file, offset);
   if (!fn) return null;
@@ -90,6 +138,7 @@ function analyze(file, offset, tr = false) {
     space = one,
     uncertainTime = false,
     uncertainSpace = false;
+  const swaps = new Set();
   const notes = [],
     calls = [];
   let hint,
@@ -153,6 +202,7 @@ function analyze(file, offset, tr = false) {
           word("Shrinking interval", "Daralan aralık") + " · " + bigO(inner),
         );
         walk(node.expression, inner);
+        for (const write of swapWrites(node.statement)) swaps.add(write);
         walk(node.statement, inner);
         return;
       }
@@ -312,6 +362,7 @@ function analyze(file, offset, tr = false) {
     if (
       ts.isBinaryExpression(node) &&
       ts.isElementAccessExpression(node.left) &&
+      !swaps.has(node) &&
       node.operatorToken.kind === K.EqualsToken
     ) {
       unknown(
