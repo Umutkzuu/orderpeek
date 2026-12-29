@@ -1,4 +1,6 @@
 "use strict";
+const { timeLabel } = require("./calls");
+("use strict");
 const escape = (s) =>
   s.replace(
     /[&<>"']/g,
@@ -126,11 +128,11 @@ function render(r, message, tr, practice, nonce) {
  h2,li{overflow-wrap:anywhere}h2{font-family:var(--vscode-editor-font-family);margin:16px 0}
  section{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:8px}
  article,aside{padding:12px;border-radius:8px;background:var(--vscode-textCodeBlock-background)}
- strong{display:block;font:600 18px var(--vscode-editor-font-family);margin:6px 0}
+ strong{overflow-wrap:anywhere;display:block;font:600 18px var(--vscode-editor-font-family);margin:6px 0}
  article:first-child{border-top:3px solid var(--a)}article+article{border-top:3px dashed var(--b)}
  ul{padding:0;list-style:none}li{padding:6px 0;border-bottom:1px solid var(--vscode-panel-border)}
  span{margin-right:12px;font-family:monospace}span,p,small{color:var(--muted)}
- aside{border-left:3px solid var(--a)}
+ aside{margin-top:12px;overflow-wrap:anywhere;border-left:3px solid var(--a)}
  button,select{font:inherit;padding:5px 8px;border:0;border-radius:3px;background:var(--vscode-dropdown-background);color:var(--vscode-dropdown-foreground)}
  button{display:block;background:var(--vscode-button-background);color:var(--vscode-button-foreground);cursor:pointer;margin:10px 0}
  input{width:100%;accent-color:var(--a)}svg{display:block;margin:12px 0;width:100%}
@@ -140,7 +142,8 @@ function render(r, message, tr, practice, nonce) {
      ? `<h2>${escape(r.name)}</h2>
  ${practice ? `<p>${t("Predict both costs, including output storage.", "Çıktı belleği dahil iki maliyeti de tahmin et.")}</p><section>${select(0)}${select(1)}</section><button id="check">${t("Check estimate", "Tahmini kontrol et")}</button><p aria-live="polite" id="score"></p>` : ""}
  <main id="answer" ${practice ? "hidden" : ""}>
- <section>${[r.time, r.space].map((v, j) => `<article>${labels[j]}<strong id="${j ? "space" : "time"}">${escape(v)}</strong><output id="v${j}"></output></article>`).join("")}</section>
+ <section>${[timeLabel(r, tr), r.space].map((v, j) => `<article>${labels[j]}<strong id="${j ? "space" : "time"}">${escape(v)}</strong><output id="v${j}"></output></article>`).join("")}</section>
+ ${r.partialTime ? `<aside><b>${t("Partial estimate", "Kısmi tahmin")}</b><br>${t("Total time and space are unknown. Excluded calls", "Toplam süre ve bellek belirsiz. Hesap dışı çağrılar")} · ${escape(r.excluded.map((name) => name + "()").join(", "))}</aside>` : ""}
  <div ${r.time === "?" && r.space === "?" ? "hidden" : ""}>
  <svg role="img" aria-label="${t("Growth from 2 to n", "2 ile n arası büyüme")}" viewBox="0 0 320 116" fill="none" stroke-width="2.5">
  <path d="M8 10V106H312 M8 58H312 M8 10H312" stroke="currentColor" opacity=".18" stroke-width="1"/>

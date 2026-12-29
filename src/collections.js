@@ -2,6 +2,12 @@
 const field = (n, k) => n?.childForFieldName(k);
 function kind(text) {
   if (
+    /^(?:new\s+)?(?:java\.util\.|std::)?(?:PriorityQueue|priority_queue)\b/.test(
+      text,
+    )
+  )
+    return "heap";
+  if (
     /^(?:new\s+)?(?:java\.util\.|typing\.|std::)?(?:HashSet|HashMap|LinkedHashSet|LinkedHashMap|unordered_map|unordered_set|dict|set|Dict|Set\b(?=\[))\b/.test(
       text,
     ) &&

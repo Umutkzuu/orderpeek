@@ -13,6 +13,7 @@ const caveat = t(
   "Estimate for one input size n. Space includes output and counts potential growth. ? means unresolved.",
   "Tek bir n girdi boyutu için tahmin. Bellek çıktıyı ve olası büyümeyi içerir. ? belirsiz sonucu gösterir.",
 );
+const { timeLabel } = require("./calls");
 const { render } = require("./panel");
 const { randomBytes } = require("node:crypto");
 function activate(context) {
@@ -91,12 +92,19 @@ function activate(context) {
       bar.show();
       editor.setDecorations(inline, []);
     } else if (r) {
-      const summary = time + " " + r.time + "   ·   " + space + " " + r.space;
+      const summary =
+        time + " " + timeLabel(r, tr, true) + "   ·   " + space + " " + r.space;
       const tip = new vscode.MarkdownString();
       tip.appendText(
         r.name +
           "  ≈  " +
-          summary +
+          time +
+          " " +
+          timeLabel(r, tr) +
+          "   ·   " +
+          space +
+          " " +
+          r.space +
           "\n\n" +
           r.notes.map((n) => "L" + (n.line + 1) + "   " + n.reason).join("\n") +
           "\n\n" +

@@ -32,6 +32,26 @@ exports.run = async () => {
     assert.deepEqual([result?.time, result?.space], [time, space], file);
     console.log("Verified " + file);
   }
+  const content =
+    "def scan(a):\n    for x in a: external(x)\ndef run(a):\n    for x in a: scan(a)";
+  const doc = await vscode.workspace.openTextDocument({
+    language: "python",
+    content,
+  });
+  const editor = await vscode.window.showTextDocument(
+    doc,
+    vscode.ViewColumn.One,
+  );
+  const pos = doc.positionAt(content.lastIndexOf("scan"));
+  editor.selection = new vscode.Selection(pos, pos);
+  await vscode.commands.executeCommand("orderpeek.show");
+  await new Promise((resolve) => setTimeout(resolve, 450));
+  const result = api.estimate();
+  assert.deepEqual(
+    [result?.time, result?.partialTime, result?.excluded],
+    ["?", "O(n^2)", ["external"]],
+  );
+  console.log("Verified partial call chain");
   await vscode.commands.executeCommand("orderpeek.practice");
   await vscode.commands.executeCommand("orderpeek.practice");
 };

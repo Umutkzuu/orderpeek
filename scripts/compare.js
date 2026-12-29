@@ -1,6 +1,7 @@
 "use strict";
 const { execFileSync } = require("node:child_process");
 const { extname } = require("node:path");
+const { timeLabel } = require("../src/calls");
 const { open } = require("../src/languages");
 const languages = {
   ".py": "python",
@@ -32,7 +33,10 @@ async function snapshot(source, lang) {
       if (!r) continue;
       const no = (seen.get(r.name) || 0) + 1;
       seen.set(r.name, no);
-      out.set(r.name + (no > 1 ? " #" + no : ""), [r.time, r.space]);
+      out.set(r.name + (no > 1 ? " #" + no : ""), [
+        timeLabel(r, false, true),
+        r.space,
+      ]);
     }
     return out;
   } finally {
@@ -100,7 +104,7 @@ async function compare(base, head) {
         ]
       : ["No changes detected in analyzed functions."]),
     "",
-    "Heuristic estimates including output. ? = unresolved, — = absent. Matched by file, name and occurrence. First 200 results shown.",
+    "Heuristic estimates including output. Partial estimates exclude unresolved calls. ? = unresolved, — = absent. Matched by file, name and occurrence. First 200 results shown.",
   ].join("\n");
 }
 if (require.main === module)

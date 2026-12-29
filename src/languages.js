@@ -33,8 +33,9 @@ async function open(text, language) {
   }
   const tree = parser.parse(text);
   if (!tree) throw new Error("Incomplete parse");
+  const root = tree.rootNode;
   return {
-    at: (i, tr) => native.analyze(tree.rootNode, i, language, tr),
+    at: (i, tr) => native.analyze(root, i, language, tr),
     offsets: () =>
       tree.rootNode
         .descendantsOfType(native.functions)

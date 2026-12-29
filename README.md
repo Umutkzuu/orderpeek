@@ -18,6 +18,19 @@ function pairs(values: number[]) {
 
 **Why quadratic space?** Each of the n × n iterations appends a pair. Replace the append with a counter increment and space drops to O(1). Time stays quadratic. Try both in the editor and click the status bar to see which lines contribute.
 
+## Follow calls in the same file
+
+```py
+def scan(values):
+    return sum(values)
+
+def report(values):
+    for value in values:
+        publish(value, scan(values))
+```
+
+OrderPeek follows `scan` into its definition. One linear scan per element costs O(n²). The panel reads **O(n^2) (excluding publish())** because the cost of `publish` is unknown. Total time and space remain unresolved. The chart only plots complete estimates. If the loop count itself is unclear, the time stays **?**.
+
 ## A closer look at two-sum
 
 In `examples/demo.py`, the dictionary grows by at most one key per iteration. Each lookup takes constant time on average, giving O(n) expected time and O(n) extra space. The two curves overlap because they share a growth rate.
@@ -55,7 +68,9 @@ Run **OrderPeek: Toggle LeetCode Practice Mode**. Pick time and space estimates,
 | Binary search with midpoint and shrinking bounds | O(log n) | O(1) |
 | Two inward-moving indices with unit steps | O(n) | O(1) |
 | Java HashSet lookups in one loop | O(n) expected | O(1) with an existing set |
-| Unresolved call or recursion | ? | ? |
+| n heap insertions in Python, Java or C++ | O(n log n) | O(n) |
+| Unknown call in a known loop | Partial, excluding that call | ? |
+| Unresolved recursion | ? | ? |
 
 OrderPeek uses the TypeScript compiler API for JS and TS and local Tree-sitter WebAssembly grammars for Python, C++ and Java. It takes the largest sequential cost and multiplies nested iteration counts. It models full scans, constant-time primitive operations, amortized array appends and average-case hash access. All variable input sizes share one scale **n**. For two independent lists of lengths m and n, the nested scan above is more precisely O(mn).
 
@@ -69,12 +84,15 @@ Loop analysis handles simple products and literal powers of input-sized variable
 
 ## How the analyzer makes decisions
 
+- `src/builtins.js` groups standard operations by language and collection. Heap pushes and removals take logarithmic time under the usual comparison model. Python list insertion allows for shifting elements.
+- `src/bindings.js` indexes same-file functions, including simple JS/TS function variables and methods on the current instance. `src/calls.js` combines a helper's cost with the number of calls. It assumes simple arguments have the same scale n. Overloads, shadowing, computed arguments, indirect calls and cycles can prevent resolution. Repeated calls that might retain allocations can leave space unresolved. Placeholder names and exclusion lists are shortened for display.
+- Analysis follows up to 24 active functions and evaluates up to 128 uncached functions per request. A call that exceeds a limit is excluded. A partial result is the cost of modeled work, with no guarantee about total runtime or termination.
 - `src/bounds.js` parses a limited arithmetic grammar. Addition takes the larger order, multiplication combines exponents, and division by a positive constant preserves the order. A matrix of m rows and n columns therefore displays O(n²) under the shared-size assumption. Its two-dimensional cost is O(mn).
 - `src/interval.js` checks every continuing path through a while loop. Each path must shrink the interval. Returning and breaking leave the loop. Assigning a temporary is allowed, but resetting an endpoint or overwriting the midpoint makes the bound unresolved.
 - `src/collections.js` reads simple field declarations and direct assignments in Python constructors. It leaves untyped fields unresolved. Fixed strings have length independent of n. The analysis assumes single-character queries when iterating through a string.
 - `src/structured.js` uses the declared array dimensions to estimate storage. C++ map subscripts can insert a missing key, even when reading. The estimate allows for distinct keys and assumes expected constant hash access or logarithmic ordered access.
 
-See the [evaluation inputs and limitations](https://github.com/Umutkzuu/orderpeek/tree/v0.3.4/test/benchmark) for a reproducible comparison. Run `node scripts/benchmark.js` to inspect the results separately from the regression tests.
+See the [evaluation inputs and limitations](https://github.com/Umutkzuu/orderpeek/tree/v0.4.0/test/benchmark) for a reproducible comparison. Run `node scripts/benchmark.js` to inspect the results separately from the regression tests.
 
 ## Compare a pull request
 
@@ -96,6 +114,8 @@ npm test
 npm run package
 ```
 
+Two development tests count operations on fixed repository fixtures. One counts JavaScript loop iterations. The other counts Python heap comparisons across four input orders and uses Python 3 when available. They are excluded from the VSIX. The extension never runs workspace code.
+
 Contributions are welcome. A small function, its expected costs and the assumptions behind them make a great first issue. For a new analysis rule, add a positive test and a counterexample in `test/analyze.test.js`. Run `node scripts/host.js` to run the VS Code integration test (Linux CI uses Xvfb). Run `npm run format` before opening a pull request.
 
 ## Türkçe hızlı başlangıç
@@ -103,6 +123,8 @@ Contributions are welcome. A small function, its expected costs and the assumpti
 Eklentiler bölümünde `@id:Umut-btb.orderpeek` ara veya **Extensions: Install from VSIX…** ile paketi seç. 0.3.0 veya daha eski bir sürüm yüklüyse önce `umutkzuu.orderpeek` eklentisini kaldır. İmleci bir fonksiyona getir. Durum çubuğundaki tahmine tıklayarak satır açıklamalarını aç. Küçük özeti gizlemek için `orderpeek.inline` ayarını kapat.
 
 Analiz yereldir. Kodunu çalıştırmaz veya sunucuya göndermez. Bellek tahminine çıktı dahildir. Tüm değişken girdi boyutları için aynı n kullanılır. Sonuçlar tahminidir. Alıştırma modunda puan verilmez. Hash tablosu aramalarında ortalama maliyet varsayılır. **?** işareti, ilgili maliyetin belirlenemediğini gösterir.
+
+Aynı dosyadaki yardımcı fonksiyonlar çağrıldıkları döngüyle birlikte değerlendirilir. **O(n^2) (publish() hariç)** ifadesi yalnızca hesaplanabilen işi gösterir. `publish` çağrısı toplam maliyeti değiştirebilir. Bu durumda grafikte toplam süre gösterilmez.
 
 Python, C++, Java, JavaScript ve TypeScript desteklenir. Panelde **n** kaydırıcısıyla teorik büyümeyi incele. **OrderPeek: Toggle LeetCode Practice Mode** ile sonucu görmeden önce tahmin yap. Özyinelemede yalnızca basit taban koşullu kalıplar tanınır. PR karşılaştırması GitHub Actions iş özetinde yer alır.
 

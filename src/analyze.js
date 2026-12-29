@@ -1,5 +1,8 @@
 "use strict";
 const { span, whileCost } = require("./bounds");
+const { callGraph, contributions } = require("./calls");
+const { builtin } = require("./builtins");
+const { jsBindings } = require("./bindings");
 const ts = require("typescript");
 const K = ts.SyntaxKind;
 const { one, linear, log, multiply, max, bigO } = require("./cost");
@@ -126,9 +129,20 @@ function swapWrites(block) {
   return writes;
 }
 
+const graphs = new WeakMap();
 function analyze(file, offset, tr = false) {
   const fn = activeFunction(file, offset);
   if (!fn) return null;
+  if (!graphs.has(file))
+    graphs.set(
+      file,
+      callGraph(jsBindings(file), (node, lang, lookup) =>
+        evaluate(file, node, lang, lookup),
+      ),
+    );
+  return graphs.get(file)(fn, tr);
+}
+function evaluate(file, fn, tr, lookup) {
   const word = (en, turkish) => (tr ? turkish : en);
   const line = (n) => file.getLineAndCharacterOfPosition(n.getStart(file)).line;
   const name =
@@ -153,6 +167,13 @@ function analyze(file, offset, tr = false) {
     uncertainSpace ||= s;
     note(node, reason);
   }
+  let grows = false;
+  const local = contributions(
+    tr,
+    note,
+    (r) => (time = max(time, r)),
+    (r) => (space = max(space, r)),
+  );
   function visit(node, rate) {
     if (!node || isFunction(node) || ts.isTypeNode(node)) return;
     if (
@@ -227,6 +248,23 @@ function analyze(file, offset, tr = false) {
         });
         return;
       }
+      const direct = ts.isIdentifier(expr);
+      const self =
+        ts.isPropertyAccessExpression(expr) &&
+        expr.expression.kind === K.ThisKeyword;
+      if (
+        (direct || self) &&
+        local.include(
+          node,
+          label,
+          rate,
+          lookup(node, direct ? expr.text : method, args.length, self),
+          args.every(
+            (a) => ts.isIdentifier(a) || ts.isPropertyAccessExpression(a),
+          ),
+        )
+      )
+        return;
       if (label === "console.log") {
         note(
           node,
@@ -279,30 +317,25 @@ function analyze(file, offset, tr = false) {
               if (!ts.isSpreadElement(e)) walk(e, inner);
               else walk(e.expression, inner);
           } else walk(callback.body, inner);
-        } else
-          unknown(
-            node,
-            word("Callback cost unresolved", "Geri çağırma maliyeti belirsiz"),
-          );
-      } else if (
-        [
-          "includes",
-          "indexOf",
-          "slice",
-          "concat",
-          "reverse",
-          "shift",
-          "unshift",
-          "splice",
-        ].includes(method)
-      ) {
-        const scan = multiply(rate, linear);
-        time = max(time, scan);
-        if (["slice", "concat", "splice"].includes(method)) alloc(scan);
-        if (method === "unshift") alloc(rate);
-        note(node, method + " · " + bigO(scan));
+        } else if (args[0] && ts.isIdentifier(args[0])) {
+          const callback = args[0].text;
+          if (
+            !local.include(
+              node,
+              callback,
+              inner,
+              lookup(
+                node,
+                callback,
+                method.startsWith("reduce") ? 2 : 1,
+                false,
+              ),
+            )
+          )
+            local.omit(node, callback);
+        } else local.omit(node, word("callback", "geri çağırma"));
       } else if (method === "sort" || method === "toSorted") {
-        const comparisons = multiply(rate, [1, 1]);
+        const comparisons = multiply(rate, builtin("js", method).time);
         time = max(time, comparisons);
         if (method === "toSorted") alloc(multiply(rate, linear));
         unknown(
@@ -315,37 +348,35 @@ function analyze(file, offset, tr = false) {
           true,
         );
         if (args.length && isFunction(args[0])) walk(args[0].body, comparisons);
-        else if (args.length)
-          unknown(node, word("Unknown comparator", "Karşılaştırıcı belirsiz"));
-      } else if (["push", "add", "set"].includes(method)) {
-        alloc(rate);
-        note(
-          node,
-          method +
-            " · " +
-            word("potential growth ", "olası büyüme ") +
-            bigO(rate),
-        );
+        else if (args.length) {
+          const cmp = args[0].getText(file);
+          if (
+            !ts.isIdentifier(args[0]) ||
+            !local.include(node, cmp, comparisons, lookup(node, cmp, 2, false))
+          )
+            local.omit(node, cmp);
+        }
       } else if (
-        !["pop", "has", "get", "delete", "at"].includes(method) &&
         !/^Math\.(floor|ceil|round|min|max|abs|sqrt|trunc)$/.test(label)
       ) {
-        unknown(
-          node,
-          label === name
-            ? word(
-                "Recursion needs a recurrence",
-                "Özyineleme için bağıntı gerekli",
-              )
-            : word("Unknown call · ", "Bilinmeyen çağrı · ") + label,
-        );
+        const op = builtin("js", method);
+        if (!op) local.omit(node, label);
+        else {
+          const total = multiply(rate, op.time);
+          time = max(time, total);
+          if (op.growth) {
+            grows = true;
+            alloc(multiply(rate, op.growth));
+          }
+          if (op.growth || op.time.some(Boolean))
+            note(node, method + " · " + bigO(total));
+        }
       }
       return;
     }
     if (ts.isNewExpression(node)) {
       const type = node.expression.getText(file);
-      if (!["Set", "Map", "Array"].includes(type))
-        unknown(node, word("Unknown constructor", "Bilinmeyen kurucu"));
+      if (!["Set", "Map", "Array"].includes(type)) local.omit(node, type);
       else if (node.arguments?.length) {
         const size = multiply(rate, linear);
         alloc(size);
@@ -396,19 +427,25 @@ function analyze(file, offset, tr = false) {
         "Yalnızca sabit maliyetli işlemler algılandı",
       ),
     );
-  return require("./recursion").resolve(
-    {
-      hint,
-      name,
-      line: line(fn),
-      time: uncertainTime ? "?" : bigO(time),
-      space: uncertainSpace ? "?" : bigO(space),
-      notes,
-    },
-    calls,
-    param,
-    guard,
-    tr,
+  return local.finish(
+    require("./recursion").resolve(
+      {
+        hint,
+        name,
+        line: line(fn),
+        time: uncertainTime ? "?" : bigO(time),
+        space: uncertainSpace ? "?" : bigO(space),
+        notes,
+      },
+      calls,
+      param,
+      guard,
+      tr,
+    ),
+    time,
+    space,
+    calls.length > 0,
+    grows,
   );
 }
 function functions(file) {

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0
+
+- Follow direct same-file calls in all five languages and account for repeated calls inside loops.
+- Show partial time estimates with excluded calls in the editor, practice panel and pull request report. Keep unresolved totals out of charts.
+- Centralize built-in costs and recognize Python heap operations, list insertion, Java PriorityQueue and C++ priority_queue.
+- Compare estimates against operation counts on development fixtures. Workspace code stays unexecuted.
+
 ## 0.3.4
 
 - Follow temporary assignments and element swaps through two-pointer loops. Detect writes that invalidate progress.

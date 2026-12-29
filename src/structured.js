@@ -2,6 +2,9 @@
 const { span, rangeCost, whileCost } = require("./bounds");
 const { collections, cacheMode } = require("./collections");
 const { one, linear, log, multiply, max, bigO } = require("./cost");
+const { callGraph, contributions } = require("./calls");
+const { builtin } = require("./builtins");
+const { nativeBindings } = require("./bindings");
 const functions = [
   "function_definition",
   "method_declaration",
@@ -46,10 +49,22 @@ function loopFactor(n, language) {
   )
     return fixed ? one : log;
 }
+const graphs = new WeakMap();
 function analyze(root, i, language, tr = false) {
   let fn = root.namedDescendantForIndex(i, i);
   while (fn && !functions.includes(fn.type)) fn = fn.parent;
   if (!fn) return null;
+  if (!graphs.has(root))
+    graphs.set(
+      root,
+      callGraph(
+        nativeBindings(root, language, functions, nameOf),
+        (node, lang, lookup) => evaluate(node, language, lang, lookup),
+      ),
+    );
+  return graphs.get(root)(fn, tr);
+}
+function evaluate(fn, language, tr, lookup) {
   const t = (en, tu) => (tr ? tu : en);
   const calls = [];
   let hint,
@@ -89,6 +104,8 @@ function analyze(root, i, language, tr = false) {
   const cost = (r) => {
     time = max(time, r);
   };
+  let grows = false;
+  const local = contributions(tr, note, cost, allocate);
   function visit(n, rate) {
     if (!n || functions.includes(n.type) || n.type === "comment") return;
     env.learn(n);
@@ -98,6 +115,7 @@ function analyze(root, i, language, tr = false) {
       field(n, "left")?.type === "subscript" &&
       env.get(field(field(n, "left"), "value")) === "hash"
     ) {
+      grows = true;
       allocate(rate);
       note(n, t("Dictionary growth", "Sözlük büyümesi") + " · " + bigO(rate));
     }
@@ -106,6 +124,7 @@ function analyze(root, i, language, tr = false) {
       if (type === "hash" || type === "tree") {
         const work = type === "tree" ? multiply(rate, log) : rate;
         cost(work);
+        grows = true;
         allocate(rate);
         note(
           n,
@@ -192,40 +211,41 @@ function analyze(root, i, language, tr = false) {
         field(callee, "object") ||
         field(callee, "argument");
       const type = env.get(receiver);
-      if (
-        label === name &&
-        (!receiver || ["self", "this", "cls"].includes(receiver.text))
-      )
+      const self =
+        !!receiver && ["self", "this", "cls"].includes(receiver.text);
+      const direct = !receiver && callee?.type === "identifier";
+      const display = (
+        receiver ? compact(receiver) + "." + label : compact(callee)
+      ).slice(0, 60);
+      if (label === name && (direct || self))
         calls.push({
           arg: args.length === 1 ? args[0].text : "",
           rate,
           line: n.startPosition.row,
         });
       else if (
-        ["hash", "tree"].includes(type) &&
-        [
-          "contains",
-          "containsKey",
-          "count",
-          "find",
-          "get",
-          "put",
-          "add",
-          "insert",
-          "has",
-        ].includes(label)
-      ) {
-        const work = type === "hash" ? rate : multiply(rate, log);
-        cost(work);
-        if (["put", "add", "insert"].includes(label)) allocate(rate);
-        note(
+        (direct || self) &&
+        local.include(
           n,
-          (type === "hash"
-            ? t("Hash · average", "Hash · ortalama")
-            : t("Ordered tree", "Sıralı ağaç")) +
-            " · " +
-            bigO(work),
-        );
+          display,
+          rate,
+          lookup(n, label, args.length, self),
+          args.every(
+            (a) =>
+              /^(?:len\([a-zA-Z_]\w*\)|[a-zA-Z_]\w*\.(?:size|length)\(\))$/.test(
+                compact(a),
+              ) ||
+              [
+                "identifier",
+                "attribute",
+                "field_access",
+                "field_expression",
+              ].includes(a.type),
+          ),
+        )
+      ) {
+        for (const c of children) walk(c);
+        return;
       } else if (
         language === "cpp" &&
         label === "swap" &&
@@ -240,99 +260,58 @@ function analyze(root, i, language, tr = false) {
         );
       } else if (
         ["contains", "containsKey"].includes(label) &&
-        type !== "list"
+        !["list", "hash", "tree", "heap"].includes(type)
       ) {
-        unknown(n, t("Unknown collection type", "Koleksiyon türü belirsiz"));
-      } else if (
-        ["append", "push_back", "emplace_back", "push", "add", "put"].includes(
-          label,
-        )
-      ) {
-        allocate(rate);
-        note(n, label + " · " + bigO(rate));
-      } else if (["sorted", "sort", "stable_sort"].includes(label)) {
-        const sort = multiply(scan, log);
-        cost(sort);
-        if (label === "sorted") allocate(scan);
-        else unknownSpace = true;
-        note(n, label + " · " + bigO(sort));
-      } else if (
-        [
-          "sum",
-          "count",
-          "index",
-          "indexOf",
-          "contains",
-          "find",
-          "reverse",
-          "copy",
-          "extend",
-          "toArray",
-          "list",
-          "dict",
-          "set",
-          "tuple",
-          "any",
-          "all",
-          "min",
-          "max",
-        ].includes(label)
-      ) {
-        if (
-          args.length === 1 ||
-          !["min", "max", "list", "dict", "set", "tuple"].includes(label)
-        ) {
-          if (rate[0] && ["index", "contains", "indexOf"].includes(label))
-            hint = "lookup";
-          cost(scan);
-          if (
-            [
-              "copy",
-              "extend",
-              "toArray",
-              "list",
-              "dict",
-              "set",
-              "tuple",
-            ].includes(label)
-          )
-            allocate(scan);
-          note(n, label + " · " + bigO(scan));
+        local.omit(n, display);
+      } else {
+        if (language === "python" && ["sort", "sorted"].includes(label)) {
+          for (const arg of args) {
+            if (
+              arg.type !== "keyword_argument" ||
+              field(arg, "name")?.text !== "key"
+            )
+              continue;
+            const key = field(arg, "value");
+            if (!key || key.type === "none") continue;
+            if (
+              key.type !== "identifier" ||
+              !local.include(n, key.text, scan, lookup(n, key.text, 1, false))
+            )
+              local.omit(n, key.text);
+          }
         }
-      } else if (
-        ![
-          "size",
-          "length",
-          "begin",
-          "end",
-          "cbegin",
-          "cend",
-          "empty",
-          "len",
-          "range",
-          "enumerate",
-          "zip",
-          "reversed",
-          "get",
-          "at",
-          "abs",
-          "pop_back",
-          "back",
-          "front",
-          "isEmpty",
-          "int",
-          "float",
-          "str",
-          "bool",
-          "sqrt",
-          "floor",
-          "ceil",
-        ].includes(label)
-      ) {
-        unknown(
-          n,
-          t("Unknown call", "Bilinmeyen çağrı") + " · " + label.slice(0, 60),
-        );
+        const op = builtin(language, label, type, args, receiver?.text);
+        if (!op) local.omit(n, display);
+        else {
+          const work = multiply(rate, op.time);
+          cost(work);
+          if (op.growth) {
+            grows = true;
+            allocate(multiply(rate, op.growth));
+          }
+          if (op.workspace) unknownSpace = true;
+          if (
+            rate[0] &&
+            op.time[0] &&
+            ["index", "contains", "indexOf"].includes(label)
+          )
+            hint = "lookup";
+          const context =
+            type === "hash"
+              ? t("Hash · average", "Hash · ortalama")
+              : type === "tree"
+                ? t("Ordered tree", "Sıralı ağaç")
+                : type === "heap"
+                  ? t("Heap", "Öncelik kuyruğu")
+                  : label;
+          if (
+            op.time.some(Boolean) ||
+            op.growth ||
+            type === "hash" ||
+            type === "heap"
+          )
+            note(n, context + " · " + bigO(work));
+        }
       }
     }
     if (
@@ -453,20 +432,26 @@ function analyze(root, i, language, tr = false) {
         "Yalnızca sabit maliyetli işlemler algılandı",
       ),
     );
-  return require("./recursion").resolve(
-    {
-      hint,
-      name,
-      line: fn.startPosition.row,
-      time: unknownTime ? "?" : bigO(time),
-      space: unknownSpace ? "?" : bigO(space),
-      notes,
-    },
-    calls,
-    param,
-    guard,
-    tr,
-    language === "python" ? cacheMode(fn) : undefined,
+  return local.finish(
+    require("./recursion").resolve(
+      {
+        hint,
+        name,
+        line: fn.startPosition.row,
+        time: unknownTime ? "?" : bigO(time),
+        space: unknownSpace ? "?" : bigO(space),
+        notes,
+      },
+      calls,
+      param,
+      guard,
+      tr,
+      language === "python" ? cacheMode(fn) : undefined,
+    ),
+    time,
+    space,
+    calls.length > 0,
+    grows,
   );
 }
 module.exports = { analyze, functions };
