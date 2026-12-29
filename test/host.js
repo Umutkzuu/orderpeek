@@ -7,6 +7,7 @@ exports.run = async () => {
   for (const [file, match, time, space] of [
     ["demo.ts", "result.push", "O(n^2)", "O(n^2)"],
     ["demo.py", "return [", "O(n^2)", "O(n^2)"],
+    ["demo.py", "target - x", "O(n)", "O(n)"],
     ["demo.cpp", "++count", "O(log n)", "O(1)"],
     ["Demo.java", "if (x", "O(n^2)", "O(1)"],
   ]) {

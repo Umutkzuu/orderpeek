@@ -11,7 +11,7 @@ test("chart samples", () => {
     [1, 8, 64, 3, 24, 256, null],
   );
 });
-test("practice hides answer, checks both guesses, updates chart, escapes source", () => {
+test("practice hides answer, compares guesses without grading, updates chart, escapes source", () => {
   const html = render(
     {
       name: "</script><script>alert()",
@@ -52,7 +52,8 @@ test("practice hides answer, checks both guesses, updates chart, escapes source"
   assert.equal(nodes.v0.textContent, "16");
   nodes.check.onclick();
   assert.equal(nodes.answer.hidden, false);
-  assert.match(nodes.score.textContent, /2\/2/);
+  assert.match(nodes.score.textContent, /No grading/);
+  assert.ok(nodes.score.textContent.includes("O(n) → O(n)"));
 });
 test("suggest a set for nested membership, not for producing all pairs", async () => {
   const f = await open(

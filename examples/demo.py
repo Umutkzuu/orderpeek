@@ -7,3 +7,12 @@ def running_total(values):
     for value in values:
         total += value
     return total
+
+
+def two_sum(values, target):
+    seen = {}
+    for i, x in enumerate(values):
+        if target - x in seen:
+            return seen[target - x], i
+        seen[x] = i
+    return None

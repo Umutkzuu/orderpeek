@@ -9,6 +9,7 @@ for (const [lang, file, results] of [
     [
       ["pairs", "n^2", "n^2"],
       ["running_total", "n", "1"],
+      ["two_sum", "n", "n"],
     ],
   ],
   [

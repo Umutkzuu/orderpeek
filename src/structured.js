@@ -1,4 +1,6 @@
-"use strict";
+const { span, rangeCost, whileCost } = require("./bounds");
+const { collections, cacheMode } = require("./collections");
+("use strict");
 const { one, linear, log, multiply, max, bigO } = require("./cost");
 const functions = [
   "function_definition",
@@ -15,7 +17,7 @@ function nameOf(fn) {
 function loopFactor(n, language) {
   if (language === "python") {
     const rhs = compact(field(n, "right"));
-    return /^range\(-?\d+(,-?\d+){0,2}\)$/.test(rhs) ? one : linear;
+    return rangeCost(rhs);
   }
   if (n.type !== "for_statement") return linear;
   const init = compact(field(n, "init") || field(n, "initializer"));
@@ -35,7 +37,7 @@ function loopFactor(n, language) {
       : "";
   const fixed = /^\d+$/.test(start) && /^\d+$/.test(bound);
   if ((up ? /^(\+\+|\+=[1-9]\d*)$/ : /^(--|-=[1-9]\d*)$/).test(step))
-    return fixed ? one : linear;
+    return span(start, bound);
   if (
     (up && Number(start) > 0 && /^(\*=[2-9]\d*|<<=[1-9]\d*)$/.test(step)) ||
     (!up &&
@@ -69,6 +71,7 @@ function analyze(root, i, language, tr = false) {
           params[0]
         ).text
       : "";
+  const env = collections(params, language);
   let time = one,
     space = one,
     unknownTime = false,
@@ -88,7 +91,16 @@ function analyze(root, i, language, tr = false) {
   };
   function visit(n, rate) {
     if (!n || functions.includes(n.type) || n.type === "comment") return;
+    env.learn(n);
     const children = n.namedChildren;
+    if (
+      n.type === "assignment" &&
+      field(n, "left")?.type === "subscript" &&
+      env.get(field(field(n, "left"), "value")) === "hash"
+    ) {
+      allocate(rate);
+      note(n, t("Dictionary growth", "Sözlük büyümesi") + " · " + bigO(rate));
+    }
     const walk = (node, r = rate) => visit(node, r);
     if (n.type === "if_statement") {
       const condition = compact(field(n, "condition")).replace(/[()]/g, "");
@@ -104,7 +116,6 @@ function analyze(root, i, language, tr = false) {
     cost(rate);
     if (
       [
-        "while_statement",
         "do_statement",
         "lambda",
         "lambda_expression",
@@ -114,11 +125,17 @@ function analyze(root, i, language, tr = false) {
       return unknown(n, t("Unresolved control flow", "Kontrol akışı belirsiz"));
     }
     if (
-      ["for_statement", "enhanced_for_statement", "for_range_loop"].includes(
-        n.type,
-      )
+      [
+        "while_statement",
+        "for_statement",
+        "enhanced_for_statement",
+        "for_range_loop",
+      ].includes(n.type)
     ) {
-      const factor = loopFactor(n, language);
+      const factor =
+        n.type === "while_statement"
+          ? whileCost(field(n, "condition")?.text || "", field(n, "body"))
+          : loopFactor(n, language);
       if (!factor)
         return unknown(n, t("Loop bound unresolved", "Döngü sınırı belirsiz"));
       const inner = multiply(rate, factor);
@@ -133,7 +150,9 @@ function analyze(root, i, language, tr = false) {
       for (const c of children) {
         if (c.type === "for_in_clause") {
           walk(field(c, "right"), inner);
-          inner = multiply(inner, loopFactor(c, language));
+          const factor = loopFactor(c, language);
+          if (!factor) return unknown(n, t("Unknown range", "Aralık belirsiz"));
+          inner = multiply(inner, factor);
         } else if (c.type === "if_clause") walk(c, inner);
       }
       cost(inner);
@@ -149,15 +168,56 @@ function analyze(root, i, language, tr = false) {
         .split(/::|\.|->/)
         .pop();
       const args = field(n, "arguments")?.namedChildren || [];
-      if (rate[0] && ["contains", "indexOf", "index"].includes(label))
-        hint = "lookup";
-      if (label === name)
+      const receiver =
+        field(n, "object") ||
+        field(callee, "object") ||
+        field(callee, "argument");
+      const type = env.get(receiver);
+      if (
+        label === name &&
+        (!receiver || ["self", "this", "cls"].includes(receiver.text))
+      )
         calls.push({
           arg: args.length === 1 ? args[0].text : "",
           rate,
           line: n.startPosition.row,
         });
       else if (
+        ["hash", "tree"].includes(type) &&
+        [
+          "contains",
+          "containsKey",
+          "count",
+          "find",
+          "get",
+          "put",
+          "add",
+          "insert",
+          "has",
+        ].includes(label)
+      ) {
+        const work = type === "hash" ? rate : multiply(rate, log);
+        cost(work);
+        if (["put", "add", "insert"].includes(label)) allocate(rate);
+        note(
+          n,
+          (type === "hash"
+            ? t("Hash · average", "Hash · ortalama")
+            : t("Ordered tree", "Sıralı ağaç")) +
+            " · " +
+            bigO(work),
+        );
+      } else if (label === "print" && language === "python" && !receiver) {
+        note(
+          n,
+          t("Assumes fixed-size output", "Sabit boyutlu çıktı varsayımı"),
+        );
+      } else if (
+        ["contains", "containsKey"].includes(label) &&
+        type !== "list"
+      ) {
+        unknown(n, t("Unknown collection type", "Koleksiyon türü belirsiz"));
+      } else if (
         ["append", "push_back", "emplace_back", "push", "add", "put"].includes(
           label,
         )
@@ -196,6 +256,8 @@ function analyze(root, i, language, tr = false) {
           args.length === 1 ||
           !["min", "max", "list", "dict", "set", "tuple"].includes(label)
         ) {
+          if (rate[0] && ["index", "contains", "indexOf"].includes(label))
+            hint = "lookup";
           cost(scan);
           if (
             [
@@ -251,9 +313,29 @@ function analyze(root, i, language, tr = false) {
       n.type === "comparison_operator" &&
       n.children.some((c) => ["in", "not in"].includes(c.type))
     ) {
-      cost(scan);
-      if (rate[0]) hint = "lookup";
-      note(n, t("Membership scan", "Üyelik taraması") + " · " + bigO(scan));
+      const container = env.get(children.at(-1));
+      if (container === "ambiguous")
+        unknown(
+          n,
+          t("Collection type depends on branch", "Koleksiyon türü dala bağlı"),
+        );
+      else if (container === "hash") {
+        note(
+          n,
+          t("Hash lookup · average", "Hash araması · ortalama") +
+            " · " +
+            bigO(rate),
+        );
+      } else {
+        cost(scan);
+        if (rate[0]) hint = "lookup";
+        note(
+          n,
+          t("Assuming sequence scan", "Sıralı tarama varsayımı") +
+            " · " +
+            bigO(scan),
+        );
+      }
     }
     if (
       n.type === "slice" ||
@@ -323,6 +405,7 @@ function analyze(root, i, language, tr = false) {
     param,
     guard,
     tr,
+    language === "python" ? cacheMode(fn) : undefined,
   );
 }
 module.exports = { analyze, functions };

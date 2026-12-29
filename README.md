@@ -18,6 +18,12 @@ function pairs(values: number[]) {
 
 **Why quadratic space?** Each of the n × n iterations appends a pair. Replace the append with a counter increment and space drops to O(1). Time stays quadratic. Try both in the editor and click the status bar to see which lines contribute.
 
+## A closer look at two-sum
+
+In `examples/demo.py`, the dictionary grows by at most one key per iteration. Each lookup takes constant time on average, giving O(n) expected time and O(n) extra space. The two curves overlap because they share a growth rate.
+
+<img src="media/panel.png" width="390" alt="OrderPeek panel for Python two_sum showing linear expected time, linear space and a per-line explanation">
+
 ## Get started
 
 1. Download the **.vsix** file from [GitHub Releases](https://github.com/Umutkzuu/orderpeek/releases/latest). In VS Code 1.90 or newer, open the Command Palette and choose **Extensions: Install from VSIX…**. Select the OrderPeek package. You can download and unzip `orderpeek-vsix` from a successful **Test and package** run in GitHub Actions. To build it yourself, see Development below.
@@ -30,7 +36,7 @@ The interface follows VS Code's display language for English and Turkish.
 
 ## Practice before revealing the answer
 
-Run **OrderPeek: Toggle LeetCode Practice Mode**. Pick a time and space estimate, then check your answer to reveal the chart and explanation. Try the same exercise on `examples/demo.py`, `examples/demo.cpp` and `examples/Demo.java`. Switch functions for another round. Toggle again or close the panel to exit. This works on local solutions without a LeetCode login or integration.
+Run **OrderPeek: Toggle LeetCode Practice Mode**. Pick time and space estimates, then reveal the chart and explanation. Practice compares your guesses with the analyzer without grading them. An unresolved estimate is not an incorrect answer. Try the same exercise on `examples/demo.py`, `examples/demo.cpp` and `examples/Demo.java`. Switch functions for another round. Toggle again or close the panel to exit. This works on local solutions without a LeetCode login or integration.
 
 ## What the estimate means
 
@@ -45,15 +51,21 @@ Run **OrderPeek: Toggle LeetCode Practice Mode**. Pick a time and space estimate
 | Guarded factorial with one call on n − 1 | O(n) | O(n) stack |
 | One guarded call on floor(n / 2) | O(log n) | O(log n) stack |
 | Naive recursive Fibonacci | O(2ⁿ) upper bound | O(n) stack |
+| Python Fibonacci with `@cache` or `@lru_cache(maxsize=None)` | O(n) | O(n) |
+| Binary search with midpoint and shrinking bounds | O(log n) | O(1) |
+| Two inward-moving indices with unit steps | O(n) | O(1) |
+| Java HashSet lookups in one loop | O(n) expected | O(1) with an existing set |
 | Unresolved call or recursion | ? | ? |
 
 OrderPeek uses the TypeScript compiler API for JS and TS and local Tree-sitter WebAssembly grammars for Python, C++ and Java. It takes the largest sequential cost and multiplies nested iteration counts. It models full scans, constant-time primitive operations, amortized array appends and average-case hash access. All variable input sizes share one scale **n**. For two independent lists of lengths m and n, the nested scan above is more precisely O(mn).
 
-Space counts output and potential collection growth. Temporary allocations inside loops may be overcounted. This estimate doesn't predict peak heap use. A **?** marks an unresolved cost, such as a while loop, an unknown callback or a syntax error.
+Space counts output and potential collection growth. Temporary allocations inside loops may be overcounted. This estimate doesn't predict peak heap use. A **?** marks an unresolved cost, such as a loop without a recognizable update, an unknown callback or a syntax error.
 
 This is a syntax-based teaching aid. It cannot prove termination or bounds. Method names assume standard collections. Overloads, getters, string growth, aliasing, loop-body changes to counters, framework behavior and unmodeled syntax can produce incorrect estimates, including O(1). Files over 300,000 characters are skipped.
 
-Recursion templates assume one scalar parameter, a simple base case, constant work per call and no tail-call optimization. They do not prove the guard is effective. While loops, mutual recursion, indirect calls and unfamiliar control flow can remain unresolved. Python membership assumes a linear scan. C++ copies, user-defined operators, Java streams and object construction are not fully modeled.
+Recursion templates assume one scalar parameter, a simple base case, constant work per call and no tail-call optimization. They do not prove the guard is effective. While loops, mutual recursion, indirect calls and unfamiliar control flow can remain unresolved. Collection recognition uses local declarations, annotations and simple assignments. Known Python dictionaries and sets, Java hash collections and C++ unordered containers use average-case lookup costs. Untyped Python membership assumes a sequence scan. The tool does not resolve arbitrary aliases or prove types across branches. Standard Fibonacci with a default LRU cache assumes enough capacity for the active working set. Explicit finite cache sizes can remain unresolved.
+
+Loop analysis handles simple products and literal powers of input-sized variables. It assumes unit-cost arithmetic and stable bounds. A recognized while loop needs a shrinking interval on every modeled path that repeats. Other paths may exit early. Array elements and ordinary print/log output are assumed fixed size. Reduce callbacks are analyzed per iteration. Growing accumulators, object copies and user-defined operators can defeat these assumptions. C++ copies, user-defined operators, Java streams and object construction are not fully modeled.
 
 ## Compare a pull request
 
@@ -75,13 +87,13 @@ npm test
 npm run package
 ```
 
-Contributions are welcome. A small function, its expected costs and the assumptions behind them make a great first issue. For a new analysis rule, add a positive test and a counterexample in `test/analyze.test.js`. Run `npm run format` before opening a pull request.
+Contributions are welcome. A small function, its expected costs and the assumptions behind them make a great first issue. For a new analysis rule, add a positive test and a counterexample in `test/analyze.test.js`. Run `node scripts/host.js` to run the VS Code integration test (Linux CI uses Xvfb). Run `npm run format` before opening a pull request.
 
 ## Türkçe hızlı başlangıç
 
 Komut paletinden **Extensions: Install from VSIX…** ile paketi seç. İmleci bir fonksiyona getir. Durum çubuğundaki tahmine tıklayarak satır açıklamalarını aç. Küçük özeti gizlemek için `orderpeek.inline` ayarını kapat.
 
-Analiz yereldir. Kodunu çalıştırmaz veya sunucuya göndermez. Bellek tahminine çıktı dahildir. Tüm değişken girdi boyutları için aynı n kullanılır. Sonuçlar tahminidir. **?** işareti, ilgili maliyetin belirlenemediğini gösterir.
+Analiz yereldir. Kodunu çalıştırmaz veya sunucuya göndermez. Bellek tahminine çıktı dahildir. Tüm değişken girdi boyutları için aynı n kullanılır. Sonuçlar tahminidir. Alıştırma modunda puan verilmez. Hash tablosu aramalarında ortalama maliyet varsayılır. **?** işareti, ilgili maliyetin belirlenemediğini gösterir.
 
 Python, C++, Java, JavaScript ve TypeScript desteklenir. Panelde **n** kaydırıcısıyla teorik büyümeyi incele. **OrderPeek: Toggle LeetCode Practice Mode** ile sonucu görmeden önce tahmin yap. Özyinelemede yalnızca basit taban koşullu kalıplar tanınır. PR karşılaştırması GitHub Actions iş özetinde yer alır.
 

@@ -14,6 +14,7 @@ function advice(r, tr) {
       "Cache each subproblem once. For Fibonacci, two running values give O(n) time and O(1) extra space.",
       "Her alt problemi bir kez çöz. Fibonacci için iki değişkenle O(n) zaman ve O(1) ek belleğe inebilirsin.",
     );
+  if (r.time === "?") return "";
   if (r.hint === "lookup")
     return t(
       "If only membership matters, build a hash set once outside the loop. Two scans can become O(n) expected time with O(n) extra space. Check equality and duplicates.",
@@ -24,7 +25,10 @@ function advice(r, tr) {
       "Keeping every pair already needs quadratic space. If only a count is needed, accumulate it without storing pairs.",
       "Tüm çiftleri tutmak karesel bellek gerektirir. Sadece sayı gerekiyorsa çiftleri saklamadan say.",
     );
-  if (r.time === "O(n^2)")
+  if (
+    r.time === "O(n^2)" &&
+    r.notes?.filter((n) => /Loop body|Döngü gövdesi/.test(n.reason)).length >= 2
+  )
     return t(
       "Looking for matching pairs? Index the second input by key in a hash map. For a single match this can reduce O(n²) to expected O(n) with O(n) extra space.",
       "Eşleşen çift mi arıyorsun? İkinci diziyi anahtara göre bir hash tablosuna al. Tek eşleşme için O(n²), O(n) ek bellekle ortalama O(n) olabilir.",
@@ -76,20 +80,23 @@ function client(growth) {
   if (el("check"))
     el("check").onclick = () => {
       el("answer").hidden = false;
-      const score = labels.reduce(
-        (s, l, j) =>
-          s +
-          Number(
-            el("guess" + j).value === l ||
-              (el("guess" + j).value === "other" &&
-                !Array.from(el("guess" + j).options).some(
-                  (o) => o.value === l,
-                )),
-          ),
-        0,
-      );
       el("score").textContent =
-        score + "/2 " + (tr ? "tahmin eşleşti" : "estimates matched");
+        labels
+          .map((cost, i) => {
+            const guess = el("guess" + i);
+            const name = i ? (tr ? "Bellek" : "Space") : tr ? "Zaman" : "Time";
+            return (
+              name +
+              " · " +
+              (guess.selectedOptions?.[0]?.textContent || guess.value) +
+              " → " +
+              (cost === "?" ? (tr ? "belirsiz" : "unresolved") : cost)
+            );
+          })
+          .join("   |   ") +
+        (tr
+          ? "  ·  Senin tahminin → araç tahmini. Puan verilmez."
+          : "  ·  Your guess → tool estimate. No grading.");
       el("check").disabled = true;
       for (const j of [0, 1]) el("guess" + j).disabled = true;
     };

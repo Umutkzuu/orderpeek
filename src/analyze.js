@@ -1,4 +1,5 @@
-"use strict";
+const { span, whileCost } = require("./bounds");
+("use strict");
 const ts = require("typescript");
 const K = ts.SyntaxKind;
 const { one, linear, log, multiply, max, bigO } = require("./cost");
@@ -50,7 +51,7 @@ function loopCost(node, file) {
       step.operand.getText(file) === id &&
       step.operator === (dir === 1 ? K.PlusPlusToken : K.MinusMinusToken)
     )
-      return fixed ? one : linear;
+      return span(start.getText(file), end.getText(file));
   }
   if (
     !ts.isBinaryExpression(step) ||
@@ -61,7 +62,7 @@ function loopCost(node, file) {
   const op = step.operatorToken.getText(file),
     amount = Number(step.right.text);
   if (op === (dir === 1 ? "+=" : "-=") && amount > 0)
-    return fixed ? one : linear;
+    return span(start.getText(file), end.getText(file));
   if (
     amount > 1 &&
     ((dir === 1 &&
@@ -142,6 +143,19 @@ function analyze(file, offset, tr = false) {
       return;
     }
     if (ts.isWhileStatement(node) || ts.isDoStatement(node)) {
+      const factor =
+        ts.isWhileStatement(node) &&
+        whileCost(node.expression.getText(file), node.statement);
+      if (factor) {
+        const inner = multiply(rate, factor);
+        note(
+          node,
+          word("Shrinking interval", "Daralan aralık") + " · " + bigO(inner),
+        );
+        walk(node.expression, inner);
+        walk(node.statement, inner);
+        return;
+      }
       unknown(node, word("Data-dependent loop", "Veriye bağlı döngü"));
       return;
     }
@@ -163,12 +177,21 @@ function analyze(file, offset, tr = false) {
         });
         return;
       }
+      if (label === "console.log") {
+        note(
+          node,
+          word("Assumes fixed-size output", "Sabit boyutlu çıktı varsayımı"),
+        );
+        return;
+      }
       if (rate[0] && ["includes", "indexOf"].includes(method)) hint = "lookup";
       if (
         [
           "map",
           "filter",
           "forEach",
+          "reduce",
+          "reduceRight",
           "some",
           "every",
           "find",
@@ -179,8 +202,34 @@ function analyze(file, offset, tr = false) {
         time = max(time, inner);
         if (method === "map" || method === "filter") alloc(inner);
         note(node, method + " · " + bigO(inner));
-        if (args[0] && isFunction(args[0])) walk(args[0].body, inner);
-        else
+        if (args[0] && isFunction(args[0])) {
+          const callback = args[0];
+          if (
+            method.startsWith("reduce") &&
+            ts.isArrayLiteralExpression(callback.body) &&
+            callback.body.elements.some(
+              (e) =>
+                ts.isSpreadElement(e) &&
+                e.expression.getText(file) ===
+                  callback.parameters[0]?.name.getText(file),
+            )
+          ) {
+            time = max(time, multiply(inner, linear));
+            alloc(inner);
+            note(
+              node,
+              word(
+                "Repeated accumulator copy",
+                "Tekrarlanan biriktirici kopyası",
+              ) +
+                " · " +
+                bigO(multiply(inner, linear)),
+            );
+            for (const e of callback.body.elements)
+              if (!ts.isSpreadElement(e)) walk(e, inner);
+              else walk(e.expression, inner);
+          } else walk(callback.body, inner);
+        } else
           unknown(
             node,
             word("Callback cost unresolved", "Geri çağırma maliyeti belirsiz"),

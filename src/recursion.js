@@ -1,5 +1,5 @@
 "use strict";
-function resolve(result, calls, parameter, guard, tr) {
+function resolve(result, calls, parameter, guard, tr, cache) {
   if (!calls.length) return result;
   const t = (en, tu) => (tr ? tu : en);
   const args = calls.map((c) => c.arg.replace(/\s+/g, ""));
@@ -31,13 +31,29 @@ function resolve(result, calls, parameter, guard, tr) {
       args.includes(parameter + "-1") &&
       args.includes(parameter + "-2")
     ) {
-      result.time = "O(2^n)";
-      result.space = "O(n)";
-      rule = t(
-        "Fibonacci pattern · upper bound",
-        "Fibonacci kalıbı · üst sınır",
-      );
-      result.hint = "memo";
+      if (cache === "memo") {
+        result.time = result.space = "O(n)";
+        rule = t(
+          "Cached Fibonacci · one evaluation per state",
+          "Önbellekli Fibonacci · her durum bir kez",
+        );
+      } else if (cache === "bounded") {
+        result.notes.push({
+          line: calls[0].line,
+          reason: t(
+            "Cache eviction unresolved",
+            "Önbellekten çıkarma belirsiz",
+          ),
+        });
+      } else {
+        result.time = "O(2^n)";
+        result.space = "O(n)";
+        rule = t(
+          "Fibonacci pattern · upper bound",
+          "Fibonacci kalıbı · üst sınır",
+        );
+        result.hint = "memo";
+      }
     }
   }
   result.notes.unshift({

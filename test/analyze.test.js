@@ -20,7 +20,7 @@ const cases = [
   ["return [...a]", "n", "n"],
   ["return f(n-1)", "?", "?"],
   ["return expensive(a)", "?", "?"],
-  ["while(n>0) n--", "?", "?"],
+  ["while(n>0) n--", "n", "1"],
   ["return a.map(g)", "?", "?"],
   ['// while (true) {}\n return "for (x of a)"', "1", "1"],
   ["return a[", "?", "?"],
