@@ -1,6 +1,6 @@
+"use strict";
 const { span, rangeCost, whileCost } = require("./bounds");
 const { collections, cacheMode } = require("./collections");
-("use strict");
 const { one, linear, log, multiply, max, bigO } = require("./cost");
 const functions = [
   "function_definition",
@@ -352,12 +352,38 @@ function analyze(root, i, language, tr = false) {
       n.type === "new_expression" ||
       n.type === "array_declarator"
     ) {
-      const dims = n.descendantsOfType("dimensions_expr");
-      let size = rate;
-      if (dims.length) {
-        for (const dim of dims)
-          if (!/^\[\d+\]$/.test(compact(dim))) size = multiply(size, linear);
-      } else if (/\[[^\d\]]/.test(compact(n))) size = scan;
+      const dims = children
+        .filter((child) => child.type === "dimensions_expr")
+        .map((child) => child.namedChild(0));
+      if (n.type === "array_declarator") {
+        for (
+          let d = n;
+          d?.type === "array_declarator";
+          d = field(d, "declarator")
+        )
+          dims.push(field(d, "size"));
+      }
+      if (n.type === "new_expression") {
+        for (
+          let d = field(n, "declarator");
+          d;
+          d = d.namedChildren.find((c) => c.type === "new_declarator")
+        )
+          dims.push(field(d, "length"));
+      }
+      let size = one;
+      for (const dim of dims) {
+        if (!dim) continue;
+        const factor = span("0", compact(dim));
+        if (!factor)
+          return unknown(
+            n,
+            t("Unknown array dimension", "Dizi boyutu belirsiz"),
+          );
+        size = multiply(size, factor);
+      }
+      const once = n.parent?.type === "return_statement";
+      if (!once) size = multiply(size, rate);
       allocate(size);
       cost(size);
       note(n, t("Array", "Dizi") + " · " + bigO(size));

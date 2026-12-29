@@ -1,5 +1,5 @@
+"use strict";
 const { span, whileCost } = require("./bounds");
-("use strict");
 const ts = require("typescript");
 const K = ts.SyntaxKind;
 const { one, linear, log, multiply, max, bigO } = require("./cost");
