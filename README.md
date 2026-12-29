@@ -26,7 +26,7 @@ In `examples/demo.py`, the dictionary grows by at most one key per iteration. Ea
 
 ## Get started
 
-1. Download the **.vsix** file from [GitHub Releases](https://github.com/Umutkzuu/orderpeek/releases/latest). In VS Code 1.90 or newer, open the Command Palette and choose **Extensions: Install from VSIX…**. Select the OrderPeek package. You can download and unzip `orderpeek-vsix` from a successful **Test and package** run in GitHub Actions. To build it yourself, see Development below.
+1. In VS Code 1.90 or newer, search Extensions for `@id:Umut-btb.orderpeek` or install the **.vsix** from [GitHub Releases](https://github.com/Umutkzuu/orderpeek/releases/latest) using **Extensions: Install from VSIX…**. If you installed a build up to 0.3.0, uninstall `umutkzuu.orderpeek` first to avoid duplicate commands.
 2. Put the cursor inside a function. The estimate appears by the header and in the status bar. Hover over the status item for a breakdown.
 3. Click the status item or run **OrderPeek: Show Complexity** to keep a side panel open. It follows your cursor. Disable `orderpeek.inline` for a quieter editor.
 
@@ -91,7 +91,7 @@ Contributions are welcome. A small function, its expected costs and the assumpti
 
 ## Türkçe hızlı başlangıç
 
-Komut paletinden **Extensions: Install from VSIX…** ile paketi seç. İmleci bir fonksiyona getir. Durum çubuğundaki tahmine tıklayarak satır açıklamalarını aç. Küçük özeti gizlemek için `orderpeek.inline` ayarını kapat.
+Eklentiler bölümünde `@id:Umut-btb.orderpeek` ara veya **Extensions: Install from VSIX…** ile paketi seç. 0.3.0 veya daha eski bir sürüm yüklüyse önce `umutkzuu.orderpeek` eklentisini kaldır. İmleci bir fonksiyona getir. Durum çubuğundaki tahmine tıklayarak satır açıklamalarını aç. Küçük özeti gizlemek için `orderpeek.inline` ayarını kapat.
 
 Analiz yereldir. Kodunu çalıştırmaz veya sunucuya göndermez. Bellek tahminine çıktı dahildir. Tüm değişken girdi boyutları için aynı n kullanılır. Sonuçlar tahminidir. Alıştırma modunda puan verilmez. Hash tablosu aramalarında ortalama maliyet varsayılır. **?** işareti, ilgili maliyetin belirlenemediğini gösterir.
 

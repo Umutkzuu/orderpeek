@@ -3,8 +3,8 @@
   "displayName": "OrderPeek — Time & Space Complexity",
   "icon": "logo.png",
   "description": "Live Big O estimates for Python, C++, Java, JavaScript and TypeScript.",
-  "publisher": "umutkzuu",
-  "version": "0.3.0",
+  "publisher": "Umut-btb",
+  "version": "0.3.1",
   "license": "MIT",
   "engines": {
     "vscode": "^1.90.0"

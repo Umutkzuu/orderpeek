@@ -1,7 +1,8 @@
 const vscode = require("vscode");
 const assert = require("node:assert/strict");
 exports.run = async () => {
-  const ext = vscode.extensions.getExtension("umutkzuu.orderpeek");
+  const { publisher, name } = require("../package.json");
+  const ext = vscode.extensions.getExtension(publisher + "." + name);
   assert.ok(ext);
   const api = await ext.activate();
   for (const [file, match, time, space] of [
