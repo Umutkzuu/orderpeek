@@ -67,6 +67,15 @@ Recursion templates assume one scalar parameter, a simple base case, constant wo
 
 Loop analysis handles simple products and literal powers of input-sized variables. It assumes unit-cost arithmetic and stable bounds. A recognized while loop needs a shrinking interval on every modeled path that repeats. Other paths may exit early. Array elements and ordinary print/log output are assumed fixed size. Reduce callbacks are analyzed per iteration. Growing accumulators, object copies and user-defined operators can defeat these assumptions. C++ copies, user-defined operators, Java streams and object construction are not fully modeled.
 
+## How the analyzer makes decisions
+
+- `src/bounds.js` parses a limited arithmetic grammar. Addition takes the larger order, multiplication combines exponents, and division by a positive constant preserves the order. A matrix of m rows and n columns therefore displays O(n²) under the shared-size assumption. Its two-dimensional cost is O(mn).
+- `src/interval.js` checks every continuing path through a while loop. Each path must shrink the interval. Returning and breaking leave the loop. Assigning a temporary is allowed, but resetting an endpoint or overwriting the midpoint makes the bound unresolved.
+- `src/collections.js` reads simple field declarations and direct assignments in Python constructors. It leaves untyped fields unresolved. Fixed strings have length independent of n. The analysis assumes single-character queries when iterating through a string.
+- `src/structured.js` uses the declared array dimensions to estimate storage. C++ map subscripts can insert a missing key, even when reading. The estimate allows for distinct keys and assumes expected constant hash access or logarithmic ordered access.
+
+See the [evaluation inputs and limitations](https://github.com/Umutkzuu/orderpeek/tree/v0.3.4/test/benchmark) for a reproducible comparison. Run `node scripts/benchmark.js` to inspect the results separately from the regression tests.
+
 ## Compare a pull request
 
 The **Complexity changes** GitHub Actions workflow compares the base commit to the proposed merge. Open its job summary for before/after estimates. Run it locally with `npm run compare -- HEAD~1 HEAD`. To use it in another repository, copy the workflow, `src/` and `scripts/compare.js` and include the three runtime dependencies from `package.json` in a locked npm project. Installing the editor extension alone does not change your repository.

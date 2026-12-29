@@ -1,0 +1,212 @@
+[
+  [
+    "java",
+    "strided grid",
+    "class C {int f(int[][] g,int n){int c=0;for(int i=0;i<g.length;i+=7)for(int j=1;j<g[i].length;++j)c+=g[i][j];return c;}}",
+    "n^2",
+    "1"
+  ],
+  [
+    "javascript",
+    "cubic scan",
+    "function f(g,n){let c=0;for(let i=0;i<n;i++)for(let j=0;j<i*i;j+=2)c++;return c;}",
+    "n^3",
+    "1"
+  ],
+  [
+    "python",
+    "window prefixes",
+    "def prefixes(v):\n    return [sum(v[:k]) for k in range(0,len(v),7)]",
+    "n^2",
+    "n"
+  ],
+  [
+    "python",
+    "diagonal band",
+    "def band(rows):\n    n=0\n    for row in rows:\n        for k in range(1,len(row)//7): n+=row[k]\n    return n",
+    "n^2",
+    "1"
+  ],
+  [
+    "javascript",
+    "pair threshold",
+    "function f(g,n){let a1=0,last=n-1;while(a1<last){let total=g[0][a1]+g[0][last];if(total==0)return 1;if(total<0)++a1;else --last;}return 0;}",
+    "n",
+    "1"
+  ],
+  [
+    "python",
+    "powers",
+    "def powers(n):\n    v=1\n    while v<n: v*=2\n    return v",
+    "log n",
+    "1"
+  ],
+  [
+    "javascript",
+    "halving",
+    "function f(g,n){let c=0;while(n>1){n=n>>1;c++;}return c;}",
+    "log n",
+    "1"
+  ],
+  [
+    "python",
+    "frequency map",
+    "def freq(a):\n    d={}\n    for k in a: d[k]=1+d.get(k,0)\n    return d",
+    "n",
+    "n"
+  ],
+  [
+    "java",
+    "constant stencil",
+    "class C {int f(int[][] g,int n){int c=0;for(int i=0;i<n;i++)for(int j=0;j<7;j++)c+=g[i][j];return c;}}",
+    "n",
+    "1"
+  ],
+  [
+    "typescript",
+    "pair threshold",
+    "function f(g: number[][],n: number){let first=0,last=n-1;while(first<last){let cur=g[0][first]+g[0][last];if(cur==0)return 1;if(cur<0)++first;else --last;}return 0;}",
+    "n",
+    "1"
+  ],
+  [
+    "cpp",
+    "constant stencil",
+    "int f(const std::vector<std::vector<int>>& g,int n){int c=0;for(int i=0;i<n;i++)for(int j=0;j<7;j++)c+=g[i][j];return c;}",
+    "n",
+    "1"
+  ],
+  [
+    "typescript",
+    "strided grid",
+    "function f(g: number[][],n: number){let c=0;for(let i=0;i<g.length;i+=5)for(let j=1;j<g[i].length;++j)c+=g[i][j];return c;}",
+    "n^2",
+    "1"
+  ],
+  [
+    "javascript",
+    "deduplicate",
+    "function f(g,n){return new Set(g[0]).size;}",
+    "n",
+    "n"
+  ],
+  [
+    "typescript",
+    "deduplicate",
+    "function f(g: number[][],n: number){return new Set(g[0]).size;}",
+    "n",
+    "n"
+  ],
+  [
+    "cpp",
+    "strided grid",
+    "int f(const std::vector<std::vector<int>>& g,int n){int c=0;for(int i=0;i<(int)g.size();i+=7)for(int j=1;j<g[i].size();++j)c+=g[i][j];return c;}",
+    "n^2",
+    "1"
+  ],
+  [
+    "cpp",
+    "cubic scan",
+    "int f(const std::vector<std::vector<int>>& g,int n){int c=0;for(int i=0;i<n;i++)for(int j=0;j<i*i;j+=7)c++;return c;}",
+    "n^3",
+    "1"
+  ],
+  [
+    "typescript",
+    "cubic scan",
+    "function f(g: number[][],n: number){let c=0;for(let i=0;i<n;i++)for(let j=0;j<i*i;j+=5)c++;return c;}",
+    "n^3",
+    "1"
+  ],
+  [
+    "javascript",
+    "strided grid",
+    "function f(g,n){let c=0;for(let i=0;i<g.length;i+=2)for(let j=1;j<g[i].length;++j)c+=g[i][j];return c;}",
+    "n^2",
+    "1"
+  ],
+  [
+    "java",
+    "pair threshold",
+    "class C {int f(int[][] g,int n){int a1=0,end=n-1;while(a1<end){int cur=g[0][a1]+g[0][end];if(cur==0)return 1;if(cur<0)++a1;else --end;}return 0;}}",
+    "n",
+    "1"
+  ],
+  [
+    "java",
+    "early result",
+    "class Z {int[] f(int[] a){ for(int k=0;k<a.length;k++){if(a[k]<0)return new int[]{k,a[k]};}return null;}}",
+    "n",
+    "1"
+  ],
+  [
+    "python",
+    "mirrored difference",
+    "def score(v):\n    a1,hi=0,len(v)-1\n    ans=0\n    while a1<hi:\n        ans+=abs(v[a1]-v[hi])\n        a1+=1\n        hi-=1\n    return ans",
+    "n",
+    "1"
+  ],
+  [
+    "python",
+    "punctuation count",
+    "def count(s):\n    marks=\"!?,;\"\n    n=0\n    for x in s:\n        if x in marks: n+=1\n    return n",
+    "n",
+    "1"
+  ],
+  [
+    "cpp",
+    "halving",
+    "int f(const std::vector<std::vector<int>>& g,int n){int c=0;while(n>1){n=n>>1;c++;}return c;}",
+    "log n",
+    "1"
+  ],
+  [
+    "java",
+    "halving",
+    "class C {int f(int[][] g,int n){int c=0;while(n>1){n=n>>1;c++;}return c;}}",
+    "log n",
+    "1"
+  ],
+  [
+    "javascript",
+    "constant stencil",
+    "function f(g,n){let c=0;for(let i=0;i<n;i++)for(let j=0;j<2;j++)c+=g[i][j];return c;}",
+    "n",
+    "1"
+  ],
+  [
+    "typescript",
+    "halving",
+    "function f(g: number[][],n: number){let c=0;while(n>1){n=n>>1;c++;}return c;}",
+    "log n",
+    "1"
+  ],
+  [
+    "cpp",
+    "pair threshold",
+    "int f(const std::vector<std::vector<int>>& g,int n){int a1=0,a2=n-1;while(a1<a2){int total=g[0][a1]+g[0][a2];if(total==0)return 1;if(total<0)++a1;else --a2;}return 0;}",
+    "n",
+    "1"
+  ],
+  [
+    "cpp",
+    "index keys",
+    "int f(const std::vector<std::vector<int>>& g,int n){std::map<int,int> idx;for(auto k:g[0])++idx[k];return idx.size();}",
+    "n log n",
+    "n"
+  ],
+  [
+    "java",
+    "cubic scan",
+    "class C {int f(int[][] g,int n){int c=0;for(int i=0;i<n;i++)for(int j=0;j<i*i;j+=7)c++;return c;}}",
+    "n^3",
+    "1"
+  ],
+  [
+    "typescript",
+    "constant stencil",
+    "function f(g: number[][],n: number){let c=0;for(let i=0;i<n;i++)for(let j=0;j<5;j++)c+=g[i][j];return c;}",
+    "n",
+    "1"
+  ]
+]
